@@ -17,14 +17,19 @@ fi
 
 # --- bat (cat) -------------------------------------------------------------
 if (( $+commands[batcat] )) && ! (( $+commands[bat] )); then
-  alias bat='batcat'                       # debian ships it as batcat
+  alias bat='batcat'                       # so you can still type `bat` on debian
 fi
-if (( $+commands[bat] || $+commands[batcat] )); then
+# Debian/Ubuntu ship the binary as `batcat`; cargo/brew install it as `bat`.
+# Resolve it once so aliases and functions don't depend on alias expansion.
+BAT_BIN=${commands[bat]:-$commands[batcat]}
+if [[ -n $BAT_BIN ]]; then
   export BAT_THEME="${BAT_THEME:-ansi}"
-  alias cat='bat --paging=never --style=plain'
-  alias catn='bat --paging=never'          # with line numbers + git gutter
+  alias cat="$BAT_BIN --paging=never --style=plain"
+  alias catn="$BAT_BIN --paging=never"     # with line numbers + git gutter
   # colorized --help  (`h ls` instead of `ls --help`)
-  h() { "$@" --help 2>&1 | bat --plain --language=help --paging=never; }
+  h() { "$@" --help 2>&1 | $BAT_BIN --plain --language=help --paging=never; }
+  # use bat to colorize man pages when nvim isn't the pager
+  export MANROFFOPT='-c'
 fi
 
 # --- fd --------------------------------------------------------------------
@@ -39,9 +44,11 @@ fi
 
 # --- zoxide (smarter cd) ---------------------------------------------------
 if (( $+commands[zoxide] )); then
-  eval "$(zoxide init zsh)"
-  alias cd='z'
-  alias cdi='zi'                                          # interactive picker
+  # --cmd cd replaces cd properly: bare `cd`, `cd -`, `cd ~` and `cd ../x` all
+  # keep working, and `cd partial-name` jumps by frecency. An `alias cd=z`
+  # would break the first three.
+  # This also defines `cdi` — the interactive fzf picker.
+  eval "$(zoxide init zsh --cmd cd)"
 fi
 
 # --- fzf -------------------------------------------------------------------
@@ -67,7 +74,8 @@ if (( $+commands[fzf] )); then
     unset _FD
   fi
   export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
-  export FZF_CTRL_T_OPTS="--preview 'bat --color=always --style=numbers {} 2>/dev/null || cat {}'"
+  # previews run in a subshell — no aliases there, so use resolved paths
+  export FZF_CTRL_T_OPTS="--preview '${BAT_BIN:-cat} --color=always --style=numbers {} 2>/dev/null || cat {}'"
   export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --color=always {} 2>/dev/null || ls {}'"
   export FZF_CTRL_R_OPTS="--preview 'echo {}' --preview-window=down:3:hidden:wrap --bind='?:toggle-preview'"
 fi

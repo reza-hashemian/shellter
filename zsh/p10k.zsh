@@ -75,8 +75,10 @@
   typeset -g POWERLEVEL9K_DIR_SHORTENED_FOREGROUND=103
   typeset -g POWERLEVEL9K_DIR_ANCHOR_FOREGROUND=39
   typeset -g POWERLEVEL9K_DIR_ANCHOR_BOLD=true
+  # These become a glob group, so each entry must be a plain filename —
+  # anything containing `/` (e.g. `.git/HEAD`) makes the whole pattern invalid.
   local anchor_files=(
-    .git .git/HEAD .node-version .python-version .go-version .ruby-version
+    .git .node-version .python-version .go-version .ruby-version
     package.json Cargo.toml go.mod pyproject.toml requirements.txt setup.py
     Makefile Dockerfile docker-compose.yml .venv .terraform
   )

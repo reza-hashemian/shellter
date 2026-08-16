@@ -48,7 +48,9 @@ step()  { printf '\n%s━━ %s %s%s\n' "$M" "$*" "━━━━━━━━━�
 run()   { if (( DRY_RUN )); then printf '%s  [dry-run] %s%s\n' "$D" "$*" "$N"; else "$@"; fi }
 
 FAILED=()
-have() { command -v "$1" >/dev/null 2>&1; }
+# `hash -r` clears bash's command-location cache, so a binary installed earlier
+# in this same run is actually found rather than reported missing.
+have() { hash -r 2>/dev/null; command -v "$1" >/dev/null 2>&1; }
 
 # --- privilege / package manager -------------------------------------------
 SUDO=""
@@ -167,13 +169,65 @@ if (( ! MINIMAL )); then
   done
   ok "cli tools done"
 
-  # eza + zoxide + delta: often absent from old repos, fall back to cargo/github
-  if ! have eza && ! have exa; then
-    pm_install "$(pkgname eza eza eza)" >/dev/null 2>&1 || warn "eza unavailable (optional)"
+  # --- eza / zoxide / bat / delta -----------------------------------------
+  # These are the ones distros lag on. Debian 12 for example has no eza at all
+  # and only zoxide 0.4 (too old for `zoxide init --cmd cd`). So: try the
+  # package manager, sanity-check the version, and fall back to cargo.
+  #
+  # cargo install fails when a crate's MSRV exceeds the local rustc. Cargo
+  # prints the newest compatible version in that message, so retry with it
+  # rather than giving up (this is how eza behaves on rustc < 1.90).
+  # cargo drops binaries in ~/.cargo/bin, which may not be on PATH yet in this
+  # process — add it so the `have` checks below see what we just built.
+  [[ -d "$HOME/.cargo/bin" ]] && case ":$PATH:" in
+    *":$HOME/.cargo/bin:"*) ;; *) PATH="$HOME/.cargo/bin:$PATH" ;;
+  esac
+  [[ -f "$HOME/.cargo/env" ]] && . "$HOME/.cargo/env"
+
+  cargo_install() {
+    local crate="$1" ver
+    have cargo || { warn "$crate: no cargo to build it with"; return 1; }
+    info "building $crate from source (this takes a few minutes)"
+    if run cargo install --locked "$crate" 2>/tmp/cargo-$crate.err; then
+      return 0
+    fi
+    ver=$(grep -oE "\`$crate [0-9.]+\` supports rustc" /tmp/cargo-$crate.err \
+          | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+    if [[ -n $ver ]]; then
+      warn "$crate needs a newer rustc — pinning to $ver"
+      run cargo install --locked "$crate@$ver" && return 0
+    fi
+    warn "$crate build failed (optional): $(tail -1 /tmp/cargo-$crate.err)"
+    return 1
+  }
+
+  # min_ver <cmd> <minimum> — true if installed version >= minimum
+  min_ver() {
+    local cur; cur=$("$1" --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+    [[ -n $cur ]] && [[ "$(printf '%s\n%s\n' "$2" "$cur" | sort -V | head -1)" == "$2" ]]
+  }
+
+  if ! have eza; then
+    pm_install eza >/dev/null 2>&1
+    have eza || cargo_install eza
   fi
-  if ! have zoxide; then
-    pm_install zoxide >/dev/null 2>&1 || warn "zoxide unavailable (optional)"
+  have eza && ok "eza $(eza --version | grep -oE 'v[0-9.]+' | head -1)"
+
+  # zoxide < 0.9 lacks `init --cmd`, which the config relies on
+  if ! have zoxide || ! min_ver zoxide 0.9.0; then
+    have zoxide && warn "zoxide $(zoxide --version) is too old — need >= 0.9"
+    pm_install zoxide >/dev/null 2>&1
+    min_ver zoxide 0.9.0 || cargo_install zoxide
   fi
+  have zoxide && ok "zoxide $(zoxide --version | grep -oE '[0-9.]+')"
+
+  if ! have bat && ! have batcat; then
+    pm_install bat >/dev/null 2>&1
+    { have bat || have batcat; } || cargo_install bat
+  fi
+  { have bat || have batcat; } && ok "bat installed"
+
+  have delta || pm_install git-delta >/dev/null 2>&1 || true
 fi
 
 # --- 2. oh-my-zsh ----------------------------------------------------------
