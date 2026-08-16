@@ -1,0 +1,66 @@
+# Shared git config. Identity lives in ~/.gitconfig.local (not committed) —
+# the installer writes an [include] pointing here.
+
+[init]
+	defaultBranch = main
+[core]
+	editor = nvim
+	pager = delta
+	excludesfile = ~/.gitignore_global
+	autocrlf = input
+[pull]
+	rebase = true
+[push]
+	default = current
+	autoSetupRemote = true
+	followTags = true
+[fetch]
+	prune = true
+	pruneTags = true
+[rebase]
+	autoStash = true
+	autoSquash = true
+[merge]
+	conflictstyle = zdiff3
+[diff]
+	algorithm = histogram
+	colorMoved = default
+	# sane hunk headers for python/ml code
+[diff "jupyternotebook"]
+	command = git-nbdiffdriver diff
+[rerere]
+	enabled = true          # remember conflict resolutions
+[column]
+	ui = auto
+[branch]
+	sort = -committerdate
+[help]
+	autocorrect = prompt
+[interactive]
+	diffFilter = delta --color-only
+[delta]
+	navigate = true
+	line-numbers = true
+	side-by-side = false
+	hyperlinks = true
+[commit]
+	verbose = true          # show the diff while writing the message
+[log]
+	date = iso
+[alias]
+	s = status -sb
+	co = checkout
+	sw = switch
+	br = branch
+	cm = commit -m
+	ca = commit --amend --no-edit
+	last = log -1 HEAD --stat
+	unstage = restore --staged
+	uncommit = reset --soft HEAD~1
+	lg = log --graph --abbrev-commit --decorate --format=format:'%C(bold blue)%h%C(reset) %C(bold green)(%ar)%C(reset) %C(white)%s%C(reset) %C(dim white)— %an%C(reset)%C(auto)%d%C(reset)' --all
+	who = shortlog -sn --no-merges
+	today = log --since=midnight --oneline --author-date-order
+	sync = !git pull --rebase && git push
+	nuke = !git reset --hard && git clean -fd
+[url "git@github.com:"]
+	insteadOf = gh:

@@ -1,0 +1,88 @@
+# Modern CLI tools — every block is guarded, so a missing binary is a no-op.
+
+# --- eza / exa (ls) --------------------------------------------------------
+if (( $+commands[eza] )); then
+  alias ls='eza --group-directories-first --icons=auto'
+  alias ll='eza -lg --group-directories-first --icons=auto --git --time-style=long-iso'
+  alias la='eza -lag --group-directories-first --icons=auto --git'
+  alias lt='eza --tree --level=2 --icons=auto --group-directories-first'
+  alias ltt='eza --tree --level=4 --icons=auto -I ".git|node_modules|__pycache__|.venv"'
+  alias lsize='eza -lag --sort=size --reverse --total-size'
+  alias lnew='eza -lag --sort=modified --reverse'
+else
+  alias ls='ls --color=auto --group-directories-first'
+  alias ll='ls -lh'
+  alias la='ls -lah'
+fi
+
+# --- bat (cat) -------------------------------------------------------------
+if (( $+commands[batcat] )) && ! (( $+commands[bat] )); then
+  alias bat='batcat'                       # debian ships it as batcat
+fi
+if (( $+commands[bat] || $+commands[batcat] )); then
+  export BAT_THEME="${BAT_THEME:-ansi}"
+  alias cat='bat --paging=never --style=plain'
+  alias catn='bat --paging=never'          # with line numbers + git gutter
+  # colorized --help  (`h ls` instead of `ls --help`)
+  h() { "$@" --help 2>&1 | bat --plain --language=help --paging=never; }
+fi
+
+# --- fd --------------------------------------------------------------------
+(( $+commands[fdfind] )) && ! (( $+commands[fd] )) && alias fd='fdfind'
+
+# --- ripgrep ---------------------------------------------------------------
+if (( $+commands[rg] )); then
+  alias rg='rg --smart-case --hidden --glob "!.git"'
+  alias rgf='rg --files'                                 # list files rg would search
+  export RIPGREP_CONFIG_PATH="$DOTFILES/config/ripgreprc"
+fi
+
+# --- zoxide (smarter cd) ---------------------------------------------------
+if (( $+commands[zoxide] )); then
+  eval "$(zoxide init zsh)"
+  alias cd='z'
+  alias cdi='zi'                                          # interactive picker
+fi
+
+# --- fzf -------------------------------------------------------------------
+if (( $+commands[fzf] )); then
+  # keybindings/completion — path differs per distro
+  for _p in /usr/share/doc/fzf/examples /usr/share/fzf "$HOME/.fzf/shell"; do
+    [[ -f "$_p/key-bindings.zsh" ]] && source "$_p/key-bindings.zsh"
+    [[ -f "$_p/completion.zsh"   ]] && source "$_p/completion.zsh"
+  done
+  unset _p
+
+  export FZF_DEFAULT_OPTS="
+    --height=60% --layout=reverse --border=rounded --info=inline
+    --prompt='❯ ' --pointer='▶' --marker='✓'
+    --bind='ctrl-/:toggle-preview,ctrl-a:select-all,ctrl-y:execute-silent(echo {} | ${${commands[wl-copy]:-$commands[xclip]}:-cat})'
+    --color=fg:-1,bg:-1,hl:cyan,fg+:white,bg+:#2a2a37,hl+:brightcyan
+    --color=info:blue,prompt:magenta,pointer:magenta,marker:green,spinner:blue,header:grey
+  "
+  if (( $+commands[fd] || $+commands[fdfind] )); then
+    _FD=${commands[fd]:-$commands[fdfind]}
+    export FZF_DEFAULT_COMMAND="$_FD --type f --hidden --follow --exclude .git"
+    export FZF_ALT_C_COMMAND="$_FD --type d --hidden --follow --exclude .git"
+    unset _FD
+  fi
+  export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+  export FZF_CTRL_T_OPTS="--preview 'bat --color=always --style=numbers {} 2>/dev/null || cat {}'"
+  export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --color=always {} 2>/dev/null || ls {}'"
+  export FZF_CTRL_R_OPTS="--preview 'echo {}' --preview-window=down:3:hidden:wrap --bind='?:toggle-preview'"
+fi
+
+# --- delta / diff ----------------------------------------------------------
+(( $+commands[delta] )) && export GIT_PAGER='delta'
+(( $+commands[difft]  )) && alias dft='difft'
+
+# --- misc quality of life --------------------------------------------------
+(( $+commands[btop] ))   && alias top='btop'
+(( $+commands[duf]  ))   && alias df='duf'
+(( $+commands[dust] ))   && alias du='dust'
+(( $+commands[procs] ))  && alias ps='procs'
+(( $+commands[tldr] ))   && alias tl='tldr'
+(( $+commands[nvim] ))   && alias vim='nvim' && alias v='nvim'
+
+# --- direnv (per-project env, huge for ML repos) ---------------------------
+(( $+commands[direnv] )) && eval "$(direnv hook zsh)"

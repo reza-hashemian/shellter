@@ -1,0 +1,114 @@
+# ~/.zshrc  —  managed by ~/dotfiles  (github: dotfiles)
+# ---------------------------------------------------------------------------
+# Layout:
+#   this file   -> core zsh + oh-my-zsh bootstrap only
+#   conf.d/*.zsh -> everything else, loaded in numeric order
+#   ~/.zshrc.local -> per-machine secrets/overrides (never committed)
+# ---------------------------------------------------------------------------
+
+# --- powerlevel10k instant prompt (must stay near the top) -----------------
+if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
+fi
+
+export DOTFILES="${DOTFILES:-$HOME/dotfiles}"
+export ZSH="$HOME/.oh-my-zsh"
+ZSH_THEME="powerlevel10k/powerlevel10k"
+
+# --- oh-my-zsh behaviour ---------------------------------------------------
+zstyle ':omz:update' mode reminder
+zstyle ':omz:update' frequency 14
+CASE_SENSITIVE="false"
+HYPHEN_INSENSITIVE="true"
+DISABLE_UNTRACKED_FILES_DIRTY="true"   # keeps prompt fast in big repos
+COMPLETION_WAITING_DOTS="true"
+HIST_STAMPS="yyyy-mm-dd"
+ZSH_DISABLE_COMPFIX="true"
+
+# --- plugins ---------------------------------------------------------------
+# Kept deliberately tight: each one earns its startup cost.
+plugins=(
+  git                     # the ~150 g* aliases everyone actually uses
+  gitignore               # gi python > .gitignore
+  docker                  # docker/compose completion
+  docker-compose
+  kubectl                 # no-ops harmlessly if kubectl is absent
+  terraform
+  ssh-agent               # loads keys once per session
+  systemd                 # sc-status / sc-restart ...
+  rsync
+  python
+  pip
+  virtualenv
+  conda-env
+  npm
+  node
+  tmux
+  fzf
+  command-not-found
+  colored-man-pages
+  extract                 # `x file.whatever`
+  z                       # frecency jump (fallback if zoxide missing)
+  history-substring-search
+  zsh-autosuggestions     # from custom/plugins
+  zsh-syntax-highlighting # MUST stay last
+)
+
+# ssh-agent: only load keys on demand, don't block startup
+zstyle :omz:plugins:ssh-agent lazy yes
+zstyle :omz:plugins:ssh-agent quiet yes
+
+source "$ZSH/oh-my-zsh.sh"
+
+# --- core zsh options ------------------------------------------------------
+setopt AUTO_CD                # `..`/`projects` cds
+setopt AUTO_PUSHD PUSHD_IGNORE_DUPS PUSHD_SILENT
+setopt EXTENDED_GLOB
+setopt INTERACTIVE_COMMENTS
+setopt NO_BEEP
+setopt NUMERIC_GLOB_SORT
+setopt GLOB_DOTS
+
+# history: big, shared, deduped
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=200000
+SAVEHIST=200000
+setopt EXTENDED_HISTORY SHARE_HISTORY INC_APPEND_HISTORY
+setopt HIST_IGNORE_DUPS HIST_IGNORE_ALL_DUPS HIST_IGNORE_SPACE
+setopt HIST_FIND_NO_DUPS HIST_SAVE_NO_DUPS HIST_REDUCE_BLANKS HIST_VERIFY
+
+# never record obvious secrets
+HISTORY_IGNORE='(pass *|*API_KEY=*|*TOKEN=*|*SECRET=*|*PASSWORD=*|openssl passwd*)'
+
+# --- environment -----------------------------------------------------------
+export LANG=en_US.UTF-8
+export EDITOR="$(command -v nvim || command -v vim)"
+export VISUAL="$EDITOR"
+export PAGER=less
+export LESS='-R -F -X -i -M'
+export MANPAGER="$(command -v nvim >/dev/null && echo 'nvim +Man!' || echo less)"
+
+path=(
+  "$HOME/.local/bin"
+  "$HOME/bin"
+  "$DOTFILES/bin"
+  "$HOME/.cargo/bin"
+  "$HOME/go/bin"
+  $path
+)
+typeset -U path PATH fpath
+
+# --- load conf.d -----------------------------------------------------------
+# Aliases expand at *parse* time, so an omz alias named `p`/`gco`/... turns our
+# same-named function definition into a syntax error. Disabling alias expansion
+# while sourcing lets functions win cleanly; our own aliases still get defined.
+setopt no_aliases
+for _f in "$DOTFILES"/zsh/conf.d/*.zsh(N); do source "$_f"; done
+unsetopt no_aliases
+unset _f
+
+# --- prompt ----------------------------------------------------------------
+[[ -f "$DOTFILES/zsh/p10k.zsh" ]] && source "$DOTFILES/zsh/p10k.zsh"
+
+# --- per-machine overrides (uncommitted) -----------------------------------
+[[ -f "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"
