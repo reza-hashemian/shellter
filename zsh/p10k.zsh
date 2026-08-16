@@ -37,8 +37,11 @@
     time
   )
 
-  typeset -g POWERLEVEL9K_MODE=nerdfont-complete
-  typeset -g POWERLEVEL9K_ICON_PADDING=none
+  # nerdfont-v3 matches the MesloLGS NF the installer ships. ICON_PADDING=none
+  # would strip the space after every icon, which jams glyphs against the
+  # numbers next to them (e.g. the ahead/behind counter).
+  typeset -g POWERLEVEL9K_MODE=nerdfont-v3
+  typeset -g POWERLEVEL9K_ICON_PADDING=moderate
   typeset -g POWERLEVEL9K_BACKGROUND=                            # transparent = lean look
   typeset -g POWERLEVEL9K_{LEFT,RIGHT}_{LEFT,RIGHT}_WHITESPACE=
   typeset -g POWERLEVEL9K_{LEFT,RIGHT}_SUBSEGMENT_SEPARATOR=' '
@@ -115,6 +118,8 @@
     fi
     [[ -n $VCS_STATUS_TAG ]] && res+="${meta}#${clean}${${(V)VCS_STATUS_TAG}//\%/%%}"
     # ⇣/⇡ behind/ahead, *stashes, ~conflicts, +staged, !unstaged, ?untracked
+    # These are literal characters, not p10k icon names, so the font can't
+    # substitute a wider glyph and collide with the count.
     (( VCS_STATUS_COMMITS_BEHIND )) && res+=" ${clean}⇣${VCS_STATUS_COMMITS_BEHIND}"
     (( VCS_STATUS_COMMITS_AHEAD  )) && res+=" ${clean}⇡${VCS_STATUS_COMMITS_AHEAD}"
     (( VCS_STATUS_PUSH_COMMITS_BEHIND )) && res+=" ${clean}⇠${VCS_STATUS_PUSH_COMMITS_BEHIND}"
