@@ -58,7 +58,12 @@ plugins=(
 zstyle :omz:plugins:ssh-agent lazy yes
 zstyle :omz:plugins:ssh-agent quiet yes
 
-source "$ZSH/oh-my-zsh.sh"
+if [[ -r "$ZSH/oh-my-zsh.sh" ]]; then
+  source "$ZSH/oh-my-zsh.sh"
+else
+  print -u2 "zsh: oh-my-zsh not found at $ZSH — run: bash \$DOTFILES/install.sh"
+  PS1='%F{blue}%~%f %F{76}❯%f '   # usable fallback prompt
+fi
 
 # --- core zsh options ------------------------------------------------------
 setopt AUTO_CD                # `..`/`projects` cds
