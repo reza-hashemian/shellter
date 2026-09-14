@@ -64,7 +64,7 @@ if (( $+commands[fzf] )); then
     --height=60% --layout=reverse --border=rounded --info=inline
     --prompt='❯ ' --pointer='▶' --marker='✓'
     --bind='ctrl-/:toggle-preview,ctrl-a:select-all,ctrl-y:execute-silent(echo {} | ${${commands[wl-copy]:-$commands[xclip]}:-cat})'
-    --color=fg:-1,bg:-1,hl:cyan,fg+:white,bg+:#2a2a37,hl+:brightcyan
+    --color=fg:-1,bg:-1,hl:cyan,fg+:white,bg+:#2a2a37,hl+:bright-cyan
     --color=info:blue,prompt:magenta,pointer:magenta,marker:green,spinner:blue,header:grey
   "
   if (( $+commands[fd] || $+commands[fdfind] )); then
