@@ -52,9 +52,18 @@ if (( $+commands[zoxide] )); then
 fi
 
 # --- fzf -------------------------------------------------------------------
+# Prefer a newer fzf shipped with a plugin manager over the distro one: Debian
+# ships 0.38, too old for `fzf --zsh` and stricter about colour names.
+for _p in "$HOME/.local/share/nvim/lazy/fzf/bin"; do
+  [[ -x "$_p/fzf" ]] && path=("$_p" $path) && break
+done
+unset _p
+hash -r
+
 if (( $+commands[fzf] )); then
   # keybindings/completion — path differs per distro
-  for _p in /usr/share/doc/fzf/examples /usr/share/fzf "$HOME/.fzf/shell"; do
+  for _p in /usr/share/doc/fzf/examples /usr/share/fzf "$HOME/.fzf/shell" \
+            "$HOME/.local/share/nvim/lazy/fzf/shell"; do
     [[ -f "$_p/key-bindings.zsh" ]] && source "$_p/key-bindings.zsh"
     [[ -f "$_p/completion.zsh"   ]] && source "$_p/completion.zsh"
   done
